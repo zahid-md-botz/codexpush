@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CodexPush</title>
+<style>
+:root{--red:#e10600;--red2:#ff2a2a;--black:#0a0a0a;--dark:#141414;--card:#1a1a1a;--line:#2c2c2c;--text:#f5f5f5;--muted:#aaa;--green:#22c55e;--amber:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--black);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+header{background:linear-gradient(135deg,#000,#3a0000 60%,#7a0000);padding:16px 14px 12px;border-bottom:3px solid var(--red);position:sticky;top:0;z-index:10}
+header h1{font-size:22px;letter-spacing:.5px} header h1 span{color:var(--red2)}
+header p{color:var(--muted);font-size:13px;margin-top:4px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#111;position:sticky;top:78px;z-index:9;border-bottom:1px solid var(--line)}
+nav button{flex:0 0 auto;background:#222;color:#ddd;border:1px solid var(--line);padding:9px 13px;border-radius:20px;font-size:14px;cursor:pointer}
+nav button.active{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+main{padding:14px;max-width:900px;margin:0 auto;padding-bottom:60px}
+section{display:none} section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:17px;margin-bottom:10px;color:#fff}
+.card h3{font-size:15px;margin:12px 0 8px;color:#ffd7d7}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;background:#0f0f0f;color:#fff;border:1px solid #333;border-radius:9px;padding:11px 12px;font-size:15px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--red);border-color:var(--red)}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+button.btn{background:var(--red);color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
+button.btn.secondary{background:#2a2a2a;border:1px solid #444;color:#fff}
+button.btn.ghost{background:transparent;border:1px solid var(--red);color:#ff8080}
+button.btn:disabled{opacity:.5;cursor:not-allowed}
+button.btn.small{padding:8px 10px;font-size:13px;margin-top:0}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+.warn{background:#2a1500;border:1px solid #7a4a00;color:#ffd9a0;padding:10px;border-radius:10px;font-size:13px;margin-top:10px;line-height:1.5}
+.ok{background:#002a12;border:1px solid #14532d;color:#b7f7cd;padding:10px;border-radius:10px;font-size:13px;margin-top:10px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.err{background:#2a0000;border:1px solid #7f1d1d;color:#fecaca;padding:10px;border-radius:10px;font-size:13px;margin-top:10px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+#status{position:fixed;left:12px;right:12px;bottom:12px;background:#222;border:1px solid var(--red);border-radius:10px;padding:11px 13px;font-size:14px;display:none;z-index:50;box-shadow:0 4px 20px rgba(0,0,0,.6)}
+.filelist{list-style:none}
+.filelist li{display:flex;align-items:center;gap:8px;padding:11px 6px;border-bottom:1px solid #262626;cursor:pointer}
+.filelist li:hover{background:#222}
+.filelist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filelist .sz{color:var(--muted);font-size:12px;white-space:nowrap}
+.badge{display:inline-block;background:#333;border-radius:6px;padding:2px 7px;font-size:12px;color:#ddd}
+.badge.red{background:var(--red);color:#fff}
+.editorwrap{display:flex;gap:0;border:1px solid #333;border-radius:9px;overflow:hidden}
+#linenos{background:#111;color:#666;text-align:right;padding:11px 8px;font-family:ui-monospace,monospace;font-size:13.5px;line-height:1.5;white-space:pre;overflow:hidden;user-select:none;min-width:38px}
+#editor{border:none;border-radius:0;flex:1;min-height:260px;resize:vertical}
+.hidden{display:none!important}
+.progress{height:8px;background:#333;border-radius:5px;overflow:hidden;margin-top:10px}
+.progress>div{height:100%;background:var(--red);width:0%}
+footer{text-align:center;color:#666;font-size:12px;padding:20px 10px;line-height:1.6}
+#splash{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:100;transition:opacity .5s ease}
+#splash.fade{opacity:0;pointer-events:none}
+#splash p{color:#8696a0;font-size:13px;letter-spacing:.5px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{flex:0 0 auto}
+code{color:#ffb4b4}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+<div id="splash"><svg viewBox="0 0 128 128" width="72" height="72" aria-label="CodexPush logo"><rect x="4" y="4" width="120" height="120" rx="24" fill="#0a0a0a" stroke="#e10600" stroke-width="4"/><polyline points="52,32 64,18 76,32" fill="none" stroke="#e10600" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><line x1="64" y1="20" x2="64" y2="38" stroke="#e10600" stroke-width="7" stroke-linecap="round"/><polyline points="40,56 24,68 40,80" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><line x1="70" y1="48" x2="58" y2="88" stroke="#e10600" stroke-width="7" stroke-linecap="round"/><polyline points="88,56 104,68 88,80" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><p>from Zahid Lab</p></div>
+<header><div class="brand"><svg viewBox="0 0 128 128" width="30" height="30" aria-label="CodexPush logo"><rect x="4" y="4" width="120" height="120" rx="24" fill="#0a0a0a" stroke="#e10600" stroke-width="4"/><polyline points="52,32 64,18 76,32" fill="none" stroke="#e10600" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><line x1="64" y1="20" x2="64" y2="38" stroke="#e10600" stroke-width="7" stroke-linecap="round"/><polyline points="40,56 24,68 40,80" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><line x1="70" y1="48" x2="58" y2="88" stroke="#e10600" stroke-width="7" stroke-linecap="round"/><polyline points="88,56 104,68 88,80" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>CODEX<span>PUSH</span></h1></div><p>GitHub manager, uploader and encrypter.</p></header>
+<nav id="tabs">
+<button data-tab="setup" class="active">Setup</button>
+<button data-tab="repo">Repo</button>
+<button data-tab="upload">Upload</button>
+<button data-tab="editor">Editor</button>
+<button data-tab="zip">Zip Tools</button>
+<button data-tab="crypt">Encrypter</button>
+</nav>
+<main>
+<!-- SETUP -->
+<section id="setup" class="active">
+<div class="card"><h2>Setup</h2>
+<p class="small">Token is stored only on this device.</p>
+<label>GitHub username</label><input id="inUser" placeholder="e.g. octocat" autocomplete="off">
+<label>Repo name or link</label><input id="inRepo" placeholder="e.g. my-repo or https://github.com/owner/my-repo" autocomplete="off">
+<label>Branch</label><input id="inBranch" value="main" autocomplete="off">
+<label>Personal Access Token</label>
+<div class="row"><input id="inToken" type="password" placeholder="ghp_... or github_pat_..." autocomplete="off"><button class="btn secondary" id="btnShowToken" type="button">Show</button></div>
+<div class="row"><button class="btn" id="btnTest">Test Connection</button><button class="btn secondary" id="btnSaveSetup">Save Setup</button><button class="btn ghost" id="btnClearToken">Clear Token</button></div>
+<div id="setupMsg"></div>
+<div class="warn">Never share your token.</div>
+</div>
+<div class="card"><h2>Create New Repo</h2>
+<label>New repo name</label><input id="newRepoName" placeholder="e.g. my-new-repo">
+<label>Description (optional)</label><input id="newRepoDesc" placeholder="Repo description">
+<label>Visibility</label><select id="newRepoVis"><option value="public">Public</option><option value="private">Private</option></select>
+<button class="btn" id="btnCreateRepo">Create Repo</button>
+<div id="createMsg"></div>
+</div>
+<div class="card"><h2>Your Repos</h2>
+<p class="small">Tap a repo to select it.</p>
+<button class="btn secondary" id="btnMyRepos">Load My Repos</button>
+<ul class="filelist" id="myRepos"></ul>
+</div>
+</section>
+
+<!-- REPO -->
+<section id="repo">
+<div class="card"><h2>Repo Browser</h2>
+<p class="small">Current: <b id="curRepo">—</b> &nbsp; Branch: <b id="curBranch">main</b></p>
+<div id="crumbs" style="margin:8px 0"></div>
+<div class="row"><input id="searchFiles" placeholder="Search files by name..."><button class="btn secondary" id="btnSearch">Search</button></div>
+<ul class="filelist" id="fileList"></ul>
+<div id="repoMsg"></div>
+<div class="row"><button class="btn" id="btnReload">Reload Files</button><button class="btn secondary" id="btnDlZip">Download Repo as ZIP</button><button class="btn secondary" id="btnCommits">Last 5 Commits</button></div>
+<div id="commitList"></div>
+</div>
+<div class="card"><h2>File Actions</h2>
+<p class="small">Selected file: <b id="selFile">—</b></p>
+<div class="row"><button class="btn secondary" id="btnOpenFile">Open in Editor</button><button class="btn secondary" id="btnDlFile">Download File</button><button class="btn ghost" id="btnDelFile">Delete File</button></div>
+<label>Rename to (new path)</label><input id="renameTo" placeholder="new/path/name.ext">
+<button class="btn secondary" id="btnRename">Rename File</button>
+<div id="fileActMsg"></div>
+</div>
+</section>
+
+<!-- UPLOAD -->
+<section id="upload">
+<div class="card"><h2>Upload — One Commit</h2>
+<p class="small">All files push in one commit. Max 100 MB per file.</p>
+<label>Commit message</label><input id="commitMsg" value="Upload via CodexPush">
+<label>Pick a ZIP file</label><input type="file" id="pickZip" accept=".zip">
+<label>Pick a FOLDER</label><input type="file" id="pickFolder" webkitdirectory>
+<label>Pick MULTIPLE files</label><input type="file" id="pickFiles" multiple>
+<div id="uploadPreview"></div>
+<div class="progress hidden" id="upProgWrap"><div id="upProg"></div></div>
+<button class="btn" id="btnPush">Push to GitHub (One Commit)</button>
+<button class="btn secondary" id="btnClearPick">Clear Selection</button>
+<div id="uploadMsg"></div>
+</div>
+</section>
+
+<!-- EDITOR -->
+<section id="editor">
+<div class="card"><h2>Code Editor</h2>
+<div class="row"><select id="edLang"><option>JavaScript</option><option>HTML</option><option>CSS</option><option>Python</option><option>JSON</option><option>Markdown</option><option>Text</option><option>Other</option></select><input id="edPath" placeholder="File path, e.g. index.js"></div>
+<div class="editorwrap"><div id="linenos">1</div><textarea id="editor" spellcheck="false" placeholder="Write, paste or view code here..."></textarea></div>
+<div class="row"><button class="btn" id="btnSaveFile">Save to GitHub</button><button class="btn secondary" id="btnNewFile">New File (Save As)</button><button class="btn secondary" id="btnCopyCode">Copy Code</button></div>
+<p class="small" id="edShaInfo">New file (not saved yet)</p>
+<div id="edMsg"></div>
+</div>
+</section>
+
+<!-- ZIP -->
+<section id="zip">
+<div class="card"><h2>Zip Tools</h2>
+<label>Pick files to compress</label><input type="file" id="zipPick" multiple>
+<label>ZIP name</label><input id="zipName" value="files.zip">
+<button class="btn" id="btnMakeZip">Make ZIP &amp; Download</button>
+<div id="zipMsg"></div>
+</div>
+<div class="card"><h2>Unzip Preview</h2>
+<p class="small">Shows the real root folder.</p>
+<label>Pick a ZIP to preview</label><input type="file" id="unzipPick" accept=".zip">
+<div id="unzipPreview"></div>
+</div>
+</section>
+
+<!-- CRYPT -->
+<section id="crypt">
+<div class="card"><h2>Encrypter — AES-256-GCM + PBKDF2</h2>
+<p class="small">Everything runs on this device.</p>
+<label>Password</label><input id="cryptPass" type="password" placeholder="Strong password">
+<label>Text (encrypt / decrypt)</label><textarea id="cryptText" rows="5" placeholder="Type or paste text here..."></textarea>
+<div class="row"><button class="btn" id="btnEncText">Encrypt Text</button><button class="btn secondary" id="btnDecText">Decrypt Text</button><button class="btn secondary" id="btnCopyCrypt">Copy Result</button></div>
+<label>Encrypted / Decrypted result</label><textarea id="cryptOut" rows="5" readonly placeholder="Result appears here..."></textarea>
+<div id="cryptMsg"></div>
+</div>
+<div class="card"><h2>File / ZIP Encrypt &amp; Decrypt</h2>
+<label>Pick a file or ZIP</label><input type="file" id="cryptFile">
+<div class="row"><button class="btn" id="btnEncFile">Encrypt File &amp; Download</button><button class="btn secondary" id="btnDecFile">Decrypt File &amp; Download</button></div>
+<p class="small">Encrypted files end with .enc</p>
+<div id="cryptFileMsg"></div>
+</div>
+</section>
+</main>
+<div id="status"></div>
+<footer>CodexPush v1.0.0</footer>
+<script>
+'use strict';
+/* ===== helpers ===== */
+const $=id=>document.getElementById(id);
+const enc8=new TextEncoder(), dec8=new TextDecoder('utf-8',{fatal:true});
+function toast(m){const s=$('status');s.textContent=m;s.style.display='block';clearTimeout(s._t);s._t=setTimeout(()=>s.style.display='none',3500);}
+function msg(el,txt,kind){el.innerHTML=txt?'<div class="'+(kind||'ok')+'">'+escapeHtml(txt)+'</div>':'';}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmtSize(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB';}
+function b64encode(u8){let s='';const CH=8192;for(let i=0;i<u8.length;i+=CH)s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));return btoa(s);}
+function b64decode(b){const s=atob(b.replace(/\s/g,''));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+function parseRepoInput(user,repoRaw){
+  let r=(repoRaw||'').trim();let owner=(user||'').trim();
+  const m=r.match(/github\.com\/([^\/\s]+)\/([^\/\s?#]+)/i);
+  if(m){owner=m[1];r=m[2];}
+  r=r.replace(/\.git$/,'').replace(/^\/+|\/+$/g,'');
+  const parts=r.split('/').filter(Boolean);
+  if(parts.length===2){owner=parts[0];r=parts[1];}
+  return {owner,repo:r};
+}
+function getSetup(){
+  const user=$('inUser').value.trim(), branch=$('inBranch').value.trim()||'main';
+  const p=parseRepoInput(user,$('inRepo').value);
+  return {owner:p.owner,repo:p.repo,branch,token:$('inToken').value.trim()};
+}
+function saveSetupLocal(){localStorage.setItem('zgm_user',$('inUser').value.trim());localStorage.setItem('zgm_repo',$('inRepo').value.trim());localStorage.setItem('zgm_branch',$('inBranch').value.trim()||'main');localStorage.setItem('zgm_token',$('inToken').value.trim());}
+function loadSetupLocal(){$('inUser').value=localStorage.getItem('zgm_user')||'';$('inRepo').value=localStorage.getItem('zgm_repo')||'';$('inBranch').value=localStorage.getItem('zgm_branch')||'main';$('inToken').value=localStorage.getItem('zgm_token')||'';}
+async function gh(path,opts){
+  const s=getSetup();
+  if(!s.token) throw new Error('Token missing — add it in Setup.');
+  if(!s.owner||!s.repo) throw new Error('Owner or repo missing — add it in Setup.');
+  const res=await fetch('https://api.github.com'+path,{...(opts||{}),headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+s.token,'X-GitHub-Api-Version':'2022-11-28',...((opts&&opts.headers)||{})}});
+  const text=await res.text();let data=null;try{data=JSON.parse(text);}catch{}
+  if(!res.ok){const m=(data&&data.message)||('GitHub error '+res.status);throw new Error(m+(res.status===401?' — token is wrong or expired.':res.status===404?' — repo or file not found.':res.status===403?' — rate limit or no permission.':''));}
+  return data;
+}
+async function ghRaw(url){
+  const s=getSetup();
+  const res=await fetch(url,{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+s.token}});
+  if(!res.ok) throw new Error('Download failed: HTTP '+res.status);
+  return res;
+}
+/* ===== tabs ===== */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));$(b.dataset.tab).classList.add('active');});
+/* ===== setup ===== */
+$('btnShowToken').onclick=()=>{const i=$('inToken');i.type=i.type==='password'?'text':'password';$('btnShowToken').textContent=i.type==='password'?'Show':'Hide';};
+$('btnSaveSetup').onclick=()=>{saveSetupLocal();msg($('setupMsg'),'Setup saved on this device.','ok');updateCur();toast('Setup saved');};
+$('btnClearToken').onclick=()=>{$('inToken').value='';localStorage.removeItem('zgm_token');msg($('setupMsg'),'Token cleared from this device.','ok');};
+$('btnTest').onclick=async()=>{msg($('setupMsg'),'Checking...','ok');try{saveSetupLocal();const u=await gh('/user');msg($('setupMsg'),'Connected! Logged in as: '+u.login+' ('+(u.name||u.login)+')','ok');updateCur();}catch(e){msg($('setupMsg'),e.message,'err');}};
+$('btnCreateRepo').onclick=async()=>{
+  const name=$('newRepoName').value.trim();if(!name){msg($('createMsg'),'Enter a repo name.','err');return;}
+  try{msg($('createMsg'),'Creating...','ok');const s=getSetup();if(!s.token)throw new Error('Token missing — add it in Setup.');
+    const res=await fetch('https://api.github.com/user/repos',{method:'POST',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+s.token,'X-GitHub-Api-Version':'2022-11-28'},body:JSON.stringify({name,description:$('newRepoDesc').value.trim(),private:$('newRepoVis').value==='private'})});
+    const d=await res.json();if(!res.ok)throw new Error(d.message||('Failed: '+res.status));
+    $('inUser').value=d.owner.login;$('inRepo').value=d.name;saveSetupLocal();updateCur();
+    msg($('createMsg'),'Repo created: '+d.full_name,'ok');toast('Repo created');}
+  catch(e){msg($('createMsg'),e.message,'err');}
+};
+$('btnMyRepos').onclick=async()=>{try{const list=await gh('/user/repos?per_page=100&sort=updated');const ul=$('myRepos');ul.innerHTML='';if(!list.length){ul.innerHTML='<li>No repos found.</li>';return;}list.forEach(r=>{const li=document.createElement('li');li.innerHTML='<span class="nm"></span><span class="badge">'+(r.private?'Private':'Public')+'</span>';li.querySelector('.nm').textContent=r.full_name;li.onclick=()=>{$('inUser').value=r.owner.login;$('inRepo').value=r.name;saveSetupLocal();updateCur();loadFiles('');toast('Selected: '+r.full_name);};ul.appendChild(li);});}catch(e){msg($('setupMsg'),e.message,'err');}};
+/* ===== repo browser ===== */
+let curPath='', selFilePath=null, selFileSha=null;
+function updateCur(){const s=getSetup();$('curRepo').textContent=(s.owner&&s.repo)?(s.owner+'/'+s.repo):'—';$('curBranch').textContent=s.branch;}
+function crumbHtml(){const parts=curPath?curPath.split('/'):[];let h='<button class="btn small secondary" onclick="window.__goPath(\'\')">root</button> ';let acc='';parts.forEach(p=>{acc=acc?acc+'/'+p:p;h+=' / <button class="btn small secondary" onclick="window.__goPath(\''+acc+'\')">'+escapeHtml(p)+'</button>';});return h;}
+window.__goPath=p=>{loadFiles(p);};
+async function loadFiles(path){
+  curPath=path||'';$('crumbs').innerHTML=crumbHtml();
+  const s=getSetup();if(!s.owner||!s.repo){msg($('repoMsg'),'Select a repo in Setup first.','err');return;}
+  try{msg($('repoMsg'),'Loading...','ok');const items=await gh('/repos/'+s.owner+'/'+s.repo+'/contents/'+encodeURIComponent(curPath).replace(/%2F/g,'/')+'?ref='+encodeURIComponent(s.branch));
+    const list=Array.isArray(items)?items:[items];renderFiles(list);msg($('repoMsg'),'','ok');}
+  catch(e){msg($('repoMsg'),e.message,'err');}
+}
+function renderFiles(list){
+  const ul=$('fileList');ul.innerHTML='';
+  const sorted=[...list].sort((a,b)=>(a.type===b.type? a.name.localeCompare(b.name): a.type==='dir'?-1:1));
+  if(!sorted.length){ul.innerHTML='<li>Empty folder.</li>';return;}
+  sorted.forEach(it=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span>'+(it.type==='dir'?'📁':'📄')+'</span><span class="nm"></span><span class="sz">'+(it.type==='dir'?'folder':fmtSize(it.size||0))+'</span>';
+    li.querySelector('.nm').textContent=it.name;
+    li.onclick=()=>{if(it.type==='dir'){loadFiles(it.path);}else{selFilePath=it.path;selFileSha=it.sha;$('selFile').textContent=it.path;$('renameTo').value=it.path;toast('Selected: '+it.name);}};
+    ul.appendChild(li);
+  });
+}
+$('btnReload').onclick=()=>loadFiles(curPath);
+$('btnSearch').onclick=async()=>{const q=$('searchFiles').value.trim().toLowerCase();if(!q){loadFiles(curPath);return;}try{const s=getSetup();const r=await gh('/search/code?q='+encodeURIComponent(q+'+repo:'+s.owner+'/'+s.repo));const ul=$('fileList');ul.innerHTML='';(r.items||[]).forEach(it=>{const li=document.createElement('li');li.innerHTML='<span>📄</span><span class="nm"></span>';li.querySelector('.nm').textContent=it.path;li.onclick=()=>{selFilePath=it.path;selFileSha=it.sha;$('selFile').textContent=it.path;};ul.appendChild(li);});if(!(r.items||[]).length)ul.innerHTML='<li>No match found.</li>';}catch(e){msg($('repoMsg'),e.message,'err');}};
+$('btnDlZip').onclick=async()=>{try{toast('Downloading repo ZIP...');const s=getSetup();const res=await ghRaw('https://api.github.com/repos/'+s.owner+'/'+s.repo+'/zipball/'+encodeURIComponent(s.branch));const blob=await res.blob();downloadBlob(blob,s.repo+'-'+s.branch+'.zip');toast('ZIP downloaded');}catch(e){msg($('repoMsg'),e.message,'err');}};
+$('btnCommits').onclick=async()=>{try{const s=getSetup();const cs=await gh('/repos/'+s.owner+'/'+s.repo+'/commits?per_page=5&sha='+encodeURIComponent(s.branch));$('commitList').innerHTML='<div class="card" style="margin-top:10px">'+cs.map(c=>'<p class="small"><b>'+escapeHtml((c.commit.author.name||''))+'</b> — '+escapeHtml(c.commit.message.split('\n')[0])+'<br><span style="color:#888">'+escapeHtml(c.sha.slice(0,7))+' · '+escapeHtml(c.commit.author.date||'')+'</span></p>').join('')+'</div>';}catch(e){msg($('repoMsg'),e.message,'err');}};
+/* file actions */
+async function getFileContent(path){const s=getSetup();const d=await gh('/repos/'+s.owner+'/'+s.repo+'/contents/'+encodeURIComponent(path).replace(/%2F/g,'/')+'?ref='+encodeURIComponent(s.branch));return d;}
+$('btnOpenFile').onclick=async()=>{if(!selFilePath){msg($('fileActMsg'),'Select a file first.','err');return;}if(/\.(png|jpe?g|gif|webp|ico|bmp|mp3|mp4|mov|zip|gz|pdf|exe|dll|so|bin|dat)$/i.test(selFilePath)){msg($('fileActMsg'),'Binary file — download it instead of opening it in the editor.','err');return;}try{const d=await getFileContent(selFilePath);if(d.type!=='file')throw new Error('Not a file.');if(d.size>1000000)throw new Error('File is too large (1 MB+). Download it instead.');const text=dec8.decode(b64decode(d.content||''));$('editor').value=text;$('edPath').value=selFilePath;selFileSha=d.sha;$('edShaInfo').textContent='Editing: '+selFilePath+' (SHA '+d.sha.slice(0,7)+')';updateLineNos();document.querySelector('[data-tab="editor"]').click();msg($('fileActMsg'),'File opened in Editor.','ok');}catch(e){msg($('fileActMsg'),e.message,'err');}};
+$('btnDlFile').onclick=async()=>{if(!selFilePath){msg($('fileActMsg'),'Select a file first.','err');return;}try{const d=await getFileContent(selFilePath);downloadBlob(new Blob([b64decode(d.content||'')]),selFilePath.split('/').pop());toast('File downloaded');}catch(e){msg($('fileActMsg'),e.message,'err');}};
+$('btnDelFile').onclick=async()=>{if(!selFilePath){msg($('fileActMsg'),'Select a file first.','err');return;}if(!confirm('Delete "'+selFilePath+'"? This cannot be undone.'))return;try{const s=getSetup();const d=await getFileContent(selFilePath);await gh('/repos/'+s.owner+'/'+s.repo+'/contents/'+encodeURIComponent(selFilePath).replace(/%2F/g,'/'),{method:'DELETE',body:JSON.stringify({message:'Delete '+selFilePath+' via CodexPush',sha:d.sha,branch:s.branch})});msg($('fileActMsg'),'Deleted: '+selFilePath,'ok');selFilePath=null;$('selFile').textContent='—';loadFiles(curPath);}catch(e){msg($('fileActMsg'),e.message,'err');}};
+$('btnRename').onclick=async()=>{const to=$('renameTo').value.trim();if(!selFilePath){msg($('fileActMsg'),'Select a file first.','err');return;}if(!to||to===selFilePath){msg($('fileActMsg'),'Enter a new name (new path).','err');return;}try{msg($('fileActMsg'),'Renaming...','ok');const s=getSetup();const d=await getFileContent(selFilePath);const content=d.content||'';await gh('/repos/'+s.owner+'/'+s.repo+'/contents/'+encodeURIComponent(to).replace(/%2F/g,'/'),{method:'PUT',body:JSON.stringify({message:'Rename '+selFilePath+' to '+to,content,branch:s.branch})});await gh('/repos/'+s.owner+'/'+s.repo+'/contents/'+encodeURIComponent(selFilePath).replace(/%2F/g,'/'),{method:'DELETE',body:JSON.stringify({message:'Rename '+selFilePath+' to '+to,sha:d.sha,branch:s.branch})});msg($('fileActMsg'),'Renamed to: '+to,'ok');selFilePath=to;$('selFile').textContent=to;loadFiles(curPath);}catch(e){msg($('fileActMsg'),e.message,'err');}};
+/* ===== editor ===== */
+function updateLineNos(){const n=$('editor').value.split('\n').length;let s='';for(let i=1;i<=n;i++)s+=i+'\n';$('linenos').textContent=s;}
+$('editor').addEventListener('input',updateLineNos);
+$('editor').addEventListener('scroll',()=>{$('linenos').scrollTop=$('editor').scrollTop;});
+$('btnCopyCode').onclick=async()=>{try{await navigator.clipboard.writeText($('editor').value);toast('Code copied');}catch{ $('editor').select();document.execCommand('copy');toast('Code copied');}};
+async function saveEditor(isNew){
+  const path=$('edPath').value.trim();if(!path){msg($('edMsg'),'Enter a file path, e.g. index.js','err');return;}
+  const content=b64encode(enc8.encode($('editor').value));
+  try{msg($('edMsg'),'Saving...','ok');const s=getSetup();let sha=selFileSha;
+    if(!isNew&&!sha){try{const d=await getFileContent(path);sha=d.sha;}catch{sha=null;}}
+    const body={message:(isNew?'Create ':'Update ')+path+' via CodexPush',content,branch:s.branch};if(sha)body.sha=sha;
+    const d=await gh('/repos/'+s.owner+'/'+s.repo+'/contents/'+encodeURIComponent(path).replace(/%2F/g,'/'),{method:'PUT',body:JSON.stringify(body)});
+    selFileSha=d.content.sha;$('edShaInfo').textContent='Saved: '+path+' (SHA '+d.content.sha.slice(0,7)+')';msg($('edMsg'),'Saved: '+path,'ok');toast('Saved to GitHub');}
+  catch(e){msg($('edMsg'),e.message,'err');}
+}
+$('btnSaveFile').onclick=()=>saveEditor(false);
+$('btnNewFile').onclick=()=>{selFileSha=null;$('edShaInfo').textContent='New file (not saved yet)';saveEditor(true);};
+/* ===== upload: collect + nested zip + trees push ===== */
+let pickedFiles=[]; // {path, data:Uint8Array}
+function detectRoot(paths){
+  // paths: zip file paths. Return prefix to strip, or ''.
+  const files=paths.filter(p=>!p.endsWith('/'));
+  if(!files.length) return '';
+  const parts=files.map(p=>p.split('/').filter(Boolean));
+  let common=parts[0].slice(0,-1); // dir parts of first file
+  for(const p of parts.slice(1)){let i=0;while(i<common.length&&i<p.length-1&&common[i]===p[i])i++;common=common.slice(0,i);}
+  if(!common.length) return '';
+  // Only strip if EVERY file is under that folder (true by construction) AND
+  // there is at least one file directly under it OR deeper — i.e. prefix is a real folder.
+  return common.join('/')+'/';
+}
+function unwrapPaths(entries){
+  const paths=entries.map(e=>e.path);
+  const root=detectRoot(paths);
+  return {root, files:entries.map(e=>({...e,path:root?e.path.slice(root.length):e.path})).filter(e=>e.path&&!e.path.endsWith('/'))};
+}
+window.__zgm={detectRoot,unwrapPaths,parseRepoInput};
+function showPicked(){
+  const el=$('uploadPreview');
+  if(!pickedFiles.length){el.innerHTML='';return;}
+  const total=pickedFiles.reduce((a,f)=>a+f.data.length,0);
+  el.innerHTML='<div class="ok">Selected: '+pickedFiles.length+' files, total '+fmtSize(total)+'<br>'+pickedFiles.slice(0,20).map(f=>escapeHtml(f.path)+' ('+fmtSize(f.data.length)+')').join('<br>')+(pickedFiles.length>20?'<br>... and '+(pickedFiles.length-20)+' more':'')+'</div>';
+}
+$('pickZip').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{toast('Reading ZIP...');const zip=await JSZip.loadAsync(f);const entries=[];
+    for(const [path,entry] of Object.entries(zip.files)){if(entry.dir)continue;entries.push({path,data:new Uint8Array(await entry.async('uint8array'))});}
+    const u=unwrapPaths(entries);pickedFiles=u.files;showPicked();
+    $('uploadPreview').insertAdjacentHTML('afterbegin','<div class="ok">ZIP read: '+entries.length+' files. Detected root: <b>'+escapeHtml(u.root||'(none — files at root)')+'</b><br>Pushing: '+pickedFiles.length+' files to repo root.</div>');
+    if(u.root)$('uploadPreview').insertAdjacentHTML('afterbegin','<div class="warn">Nested ZIP found — wrapper folder "'+escapeHtml(u.root)+'" removed. Real structure will be pushed.</div>');
+  }catch(err){msg($('uploadMsg'),'ZIP read failed: '+err.message,'err');}
+});
+$('pickFolder').addEventListener('change',async e=>{
+  const files=[...e.target.files];pickedFiles=[];
+  for(const f of files){pickedFiles.push({path:f.webkitRelativePath||f.name,data:new Uint8Array(await f.arrayBuffer())});}
+  // folder pick: strip the top folder name itself
+  if(pickedFiles.length){const top=pickedFiles[0].path.split('/')[0]+'/';if(pickedFiles.every(f=>f.path.startsWith(top)))pickedFiles=pickedFiles.map(f=>({...f,path:f.path.slice(top.length)}));}
+  showPicked();
+});
+$('pickFiles').addEventListener('change',async e=>{
+  const files=[...e.target.files];pickedFiles=[];
+  for(const f of files){pickedFiles.push({path:f.name,data:new Uint8Array(await f.arrayBuffer())});}
+  showPicked();
+});
+$('btnClearPick').onclick=()=>{pickedFiles=[];$('pickZip').value='';$('pickFolder').value='';$('pickFiles').value='';showPicked();msg($('uploadMsg'),'','ok');};
+$('btnPush').onclick=async()=>{
+  if(!pickedFiles.length){msg($('uploadMsg'),'Select a ZIP, folder or files first.','err');return;}
+  if(pickedFiles.some(f=>f.data.length>100*1024*1024)){msg($('uploadMsg'),'Files over 100 MB cannot be pushed.','err');return;}
+  const big=pickedFiles.find(f=>f.data.length>25*1024*1024);
+  if(big){if(!confirm('A file is over 25 MB. It may fail. Try anyway?'))return;}
+  const s=getSetup();if(!s.owner||!s.repo||!s.token){msg($('uploadMsg'),'Complete Setup first.','err');return;}
+  try{
+    $('btnPush').disabled=true;$('upProgWrap').classList.remove('hidden');
+    const setP=p=>{$('upProg').style.width=p+'%';};
+    msg($('uploadMsg'),'Getting branch info...','ok');setP(5);
+    // Get parent commit + base tree (handle empty repo)
+    let parentSha=null, baseTree=null, refExists=true;
+    try{const ref=await gh('/repos/'+s.owner+'/'+s.repo+'/git/ref/heads/'+encodeURIComponent(s.branch));parentSha=ref.object.sha;const cm=await gh('/repos/'+s.owner+'/'+s.repo+'/git/commits/'+parentSha);baseTree=cm.tree.sha;}
+    catch(e){refExists=false;}
+    const message=$('commitMsg').value.trim()||'Upload via CodexPush';
+    // 1) blobs
+    const tree=[];
+    for(let i=0;i<pickedFiles.length;i++){const f=pickedFiles[i];
+      const b=await gh('/repos/'+s.owner+'/'+s.repo+'/git/blobs',{method:'POST',body:JSON.stringify({content:b64encode(f.data),encoding:'base64'})});
+      tree.push({path:f.path,mode:'100644',type:'blob',sha:b.sha});
+      setP(5+Math.round(50*(i+1)/pickedFiles.length));msg($('uploadMsg'),'Uploading blobs... '+(i+1)+'/'+pickedFiles.length,'ok');}
+    // 2) tree
+    const body={tree};if(baseTree)body.base_tree=baseTree;
+    const newTree=await gh('/repos/'+s.owner+'/'+s.repo+'/git/trees',{method:'POST',body:JSON.stringify(body)});setP(70);
+    // 3) commit
+    const cmBody={message,tree:newTree.sha};if(parentSha)cmBody.parents=[parentSha];
+    const commit=await gh('/repos/'+s.owner+'/'+s.repo+'/git/commits',{method:'POST',body:JSON.stringify(cmBody)});setP(85);
+    // 4) update/create ref
+    if(refExists){await gh('/repos/'+s.owner+'/'+s.repo+'/git/refs/heads/'+encodeURIComponent(s.branch),{method:'PATCH',body:JSON.stringify({sha:commit.sha})});}
+    else{await gh('/repos/'+s.owner+'/'+s.repo+'/git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/'+s.branch,sha:commit.sha})});}
+    setP(100);msg($('uploadMsg'),'Done! '+pickedFiles.length+' files pushed in one commit ('+commit.sha.slice(0,7)+') to '+s.branch+'.','ok');toast('Pushed in one commit');loadFiles(curPath);
+  }catch(e){msg($('uploadMsg'),e.message,'err');}
+  finally{$('btnPush').disabled=false;}
+};
+/* ===== zip tools ===== */
+$('btnMakeZip').onclick=async()=>{
+  const files=[...$('zipPick').files];if(!files.length){msg($('zipMsg'),'Select files first.','err');return;}
+  try{const zip=new JSZip();for(const f of files)zip.file(f.name,await f.arrayBuffer());const blob=await zip.generateAsync({type:'blob'});downloadBlob(blob,$('zipName').value.trim()||'files.zip');msg($('zipMsg'),'ZIP ready: '+files.length+' files.','ok');}catch(e){msg($('zipMsg'),e.message,'err');}
+};
+$('unzipPick').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const zip=await JSZip.loadAsync(f);const entries=Object.keys(zip.files).filter(p=>!p.endsWith('/'));const u=unwrapPaths(entries.map(p=>({path:p})));$('unzipPreview').innerHTML='<div class="ok">Files: '+entries.length+'<br>Detected root: <b>'+escapeHtml(u.root||'(none)')+'</b><br>'+entries.slice(0,30).map(escapeHtml).join('<br>')+(entries.length>30?'<br>...':'')+'</div>';}catch(err){$('unzipPreview').innerHTML='<div class="err">ZIP read failed: '+escapeHtml(err.message)+'</div>';}
+});
+/* ===== encrypter: AES-256-GCM + PBKDF2 100k, format ZGM1|salt16|iv12|ct ===== */
+const MAGIC=new Uint8Array([0x5a,0x47,0x4d,0x31]); // "ZGM1"
+async function deriveKey(password,salt){const km=await crypto.subtle.importKey('raw',enc8.encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function encryptBytes(password,data){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(password,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data));
+  const out=new Uint8Array(4+16+12+ct.length);out.set(MAGIC,0);out.set(salt,4);out.set(iv,20);out.set(ct,32);return out;
+}
+async function decryptBytes(password,packed){
+  if(packed.length<32+16) throw new Error('This is not encrypted data.');
+  if(!(packed[0]===0x5a&&packed[1]===0x47&&packed[2]===0x4d&&packed[3]===0x31)) throw new Error('Bad format — not CodexPush encrypted data.');
+  const salt=packed.slice(4,20), iv=packed.slice(20,32), ct=packed.slice(32);
+  const key=await deriveKey(password,salt);
+  try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct));}
+  catch{throw new Error('Wrong password — check the password and try again.');}
+}
+window.__zgmCrypto={encryptBytes,decryptBytes};
+$('btnEncText').onclick=async()=>{const pw=$('cryptPass').value;if(!pw){msg($('cryptMsg'),'Enter a password.','err');return;}try{const out=await encryptBytes(pw,enc8.encode($('cryptText').value));$('cryptOut').value=b64encode(out);msg($('cryptMsg'),'Encrypted.','ok');}catch(e){msg($('cryptMsg'),e.message,'err');}};
+$('btnDecText').onclick=async()=>{const pw=$('cryptPass').value;if(!pw){msg($('cryptMsg'),'Enter a password.','err');return;}try{const packed=b64decode($('cryptText').value.trim());const plain=await decryptBytes(pw,packed);$('cryptOut').value=dec8.decode(plain);msg($('cryptMsg'),'Decrypted.','ok');}catch(e){msg($('cryptMsg'),e.message,'err');$('cryptOut').value='';}};
+$('btnCopyCrypt').onclick=async()=>{try{await navigator.clipboard.writeText($('cryptOut').value);toast('Result copied');}catch{toast('Copy failed — select it manually');}};
+$('btnEncFile').onclick=async()=>{const f=$('cryptFile').files[0];const pw=$('cryptPass').value;if(!f){msg($('cryptFileMsg'),'Select a file first.','err');return;}if(!pw){msg($('cryptFileMsg'),'Enter a password.','err');return;}try{const out=await encryptBytes(pw,new Uint8Array(await f.arrayBuffer()));downloadBlob(new Blob([out]),f.name+'.enc');msg($('cryptFileMsg'),'Encrypted file downloaded: '+f.name+'.enc','ok');}catch(e){msg($('cryptFileMsg'),e.message,'err');}};
+$('btnDecFile').onclick=async()=>{const f=$('cryptFile').files[0];const pw=$('cryptPass').value;if(!f){msg($('cryptFileMsg'),'Select a .enc file first.','err');return;}if(!pw){msg($('cryptFileMsg'),'Enter a password.','err');return;}try{const plain=await decryptBytes(pw,new Uint8Array(await f.arrayBuffer()));let name=f.name.replace(/\.enc$/,'')||'decrypted-file';downloadBlob(new Blob([plain]),name);msg($('cryptFileMsg'),'Decrypted file downloaded: '+name,'ok');}catch(e){msg($('cryptFileMsg'),e.message,'err');}};
+/* ===== splash: 2s, then fade ===== */
+setTimeout(()=>{const sp=$('splash');if(!sp)return;sp.classList.add('fade');setTimeout(()=>sp.remove(),600);},2000);
+/* ===== init ===== */
+loadSetupLocal();updateCur();updateLineNos();loadFiles('');
+</script>
+</body>
+</html>

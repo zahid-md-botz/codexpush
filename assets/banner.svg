@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#000000"/><stop offset="60%" stop-color="#3a0000"/><stop offset="100%" stop-color="#7a0000"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff2a2a"/><stop offset="100%" stop-color="#e10600"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="340" fill="url(#bg)"/>
+  <rect x="10" y="10" width="1180" height="320" rx="24" fill="none" stroke="#e10600" stroke-width="3" opacity="0.7"/>
+  <g transform="translate(540,62)">
+    <rect x="0" y="0" width="120" height="120" rx="24" fill="#0a0a0a" stroke="#e10600" stroke-width="4"/>
+    <polyline points="52,32 64,18 76,32" fill="none" stroke="#e10600" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="transform" type="translate" values="0 0; 0 -6; 0 0" dur="1.6s" repeatCount="indefinite"/>
+    </polyline>
+    <line x1="64" y1="20" x2="64" y2="38" stroke="#e10600" stroke-width="7" stroke-linecap="round"/>
+    <polyline points="40,56 24,68 40,80" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="70" y1="48" x2="58" y2="88" stroke="#e10600" stroke-width="7" stroke-linecap="round"/>
+    <polyline points="88,56 104,68 88,80" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="600" y="245" text-anchor="middle" font-family="'Arial Black', Arial, sans-serif" font-size="72" font-weight="900" letter-spacing="6" fill="url(#red)">CODEXPUSH</text>
+  <text x="600" y="290" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="4" fill="#ffffff" opacity="0.9">GITHUB MANAGER FOR ANDROID</text>
+  <text x="600" y="320" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" letter-spacing="2" fill="#8696a0">from Zahid Lab</text>
+</svg>
